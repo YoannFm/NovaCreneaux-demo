@@ -13,9 +13,11 @@ let handler;
 const cookies = new DemoCookies();
 let queue = Promise.resolve();
 
+// no-cache : le navigateur redemande l'archive a chaque ouverture (reponse 304 si elle n'a pas change) ; sinon il
+// gardait jusqu'a 10 minutes celle d'avant une nouvelle version
 async function boot({ siteUrl, zipUrl }) {
   postMessage({ type: 'progress', text: 'Chargement de PHP...' });
-  const [runtime, zip] = await Promise.all([loadWebRuntime('8.3'), fetch(zipUrl).then(checked).then((r) => r.arrayBuffer())]);
+  const [runtime, zip] = await Promise.all([loadWebRuntime('8.3'), fetch(zipUrl, { cache: 'no-cache' }).then(checked).then((r) => r.arrayBuffer())]);
   php = new PHP(runtime);
   postMessage({ type: 'progress', text: 'Préparation du site...' });
   php.writeFile('/tmp/app.zip', new Uint8Array(zip));
