@@ -18,7 +18,8 @@ rm -f "$APP/release.json"
 find "$APP/vendor" -depth -type d \( -name tests -o -name Tests -o -name docs -o -name .github -o -name .git \) -exec rm -rf {} +
 mkdir -p "$APP"/storage/{app,logs} "$APP"/storage/framework/{cache,sessions,views} "$APP/bootstrap/cache"
 
-# Sessions en cookie : le PHP du navigateur ne garde pas les fichiers de session d'une requete a l'autre.
+# Sessions en cookie : le PHP du navigateur ne garde pas les fichiers de session d'une requete a l'autre. Cache en base :
+# le catalogue des extensions et les versions du site, injoignables depuis le navigateur, ne sont cherches qu'une fois.
 # APP_URL est remplace a l'ouverture par l'adresse reelle de la demo (site/boot.php).
 cat > "$APP/.env" <<ENV
 APP_NAME=NovaCreneaux
@@ -30,7 +31,7 @@ APP_KEY=base64:$(head -c 32 /dev/urandom | base64)
 APP_LOCALE=fr
 DB_CONNECTION=sqlite
 DB_DATABASE=/app/database/demo.sqlite
-CACHE_STORE=array
+CACHE_STORE=database
 SESSION_DRIVER=cookie
 MAIL_MAILER=array
 QUEUE_CONNECTION=sync
@@ -46,7 +47,8 @@ php "$HERE/seed.php" "$APP"
 sed -i -e 's#^DB_DATABASE=.*#DB_DATABASE=/app/database/demo.sqlite#' -e 's#^APP_INSTALLED=.*#APP_INSTALLED=true#' "$APP/.env"
 TZ=Europe/Paris date +%F > "$APP/storage/app/demo-built-on"
 cp "$HERE/boot.php" "$APP/demo-boot.php"
-rm -rf "$APP"/storage/framework/views/* "$APP"/storage/logs/*
+# Ce que l'installation des extensions laisse (sauvegardes de la base, copies de travail) : inutile dans la demo
+rm -rf "$APP"/storage/framework/views/* "$APP"/storage/logs/* "$APP"/storage/app/database-backups "$APP"/storage/app/plugins-*
 
 rm -f "$OUT"
 (cd "$APP" && zip -q -r -9 -X "$OUT" .)

@@ -16,7 +16,7 @@ Les boutons du bandeau connectent directement. Mot de passe de tous les comptes 
 
 ## Fonctionnement
 
-- `site/build.sh` part de l'archive d'une version publiée du site, ajoute la configuration de la démo et la base remplie par `site/seed.php`, et produit `public/app.zip`.
+- `site/build.sh` part de l'archive d'une version publiée du site, ajoute la configuration de la démo et la base remplie par `site/seed.php` (toutes les extensions du catalogue installées et activées), et produit `public/app.zip`.
 - `src/php-worker.js` charge PHP 8.3, extrait cette archive en mémoire et sert le site. `public/sw.js` intercepte les adresses `.../site/...` et les lui transmet ; `src/main.js` fait le lien et propose les comptes.
 - À l'ouverture, `site/boot.php` avance les dates de la base d'un nombre entier de semaines : les réservations restent autour d'aujourd'hui.
 - Le workflow `Demo` reconstruit la démo à chaque envoi et chaque nuit, avec la dernière version publiée du site, puis l'essaie dans Chromium avant de la mettre en ligne.

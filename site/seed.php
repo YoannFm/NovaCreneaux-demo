@@ -3,8 +3,9 @@
 /**
  * Donnees de la demo, ecrites dans la base SQLite d'une copie du site (php site/seed.php <dossier du site>).
  *
- * L'installation passe par l'assistant du site lui-meme (migrations, reglages et menu par defaut), puis on ajoute
- * les comptes, les ressources, les creneaux et des reservations autour de la date du jour. A chaque ouverture de la
+ * L'installation passe par l'assistant du site lui-meme (migrations, reglages et menu par defaut), puis chaque
+ * extension du catalogue est installee (archive signee, verifiee par l'installateur du site) et activee. On ajoute
+ * ensuite les comptes, les ressources, les creneaux et des reservations autour de la date du jour. A chaque ouverture de la
  * demo, site/boot.php avance ces dates d'un nombre entier de semaines : la demo reste a jour sans etre reconstruite.
  * Mot de passe de tous les comptes : DEMO_PASSWORD.
  */
@@ -15,6 +16,9 @@ use App\Models\Resource;
 use App\Models\Role;
 use App\Models\Sanction;
 use App\Models\User;
+use App\Plugins\Catalog;
+use App\Plugins\PluginInstaller;
+use App\Plugins\PluginManager;
 use App\Services\SettingService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Carbon;
@@ -40,6 +44,7 @@ $settings = $app->make(SettingService::class);
 foreach (['app_name' => 'NovaCreneaux', 'timezone' => 'Europe/Paris', 'registration_open' => '1', 'max_reservations_per_day' => '2'] as $key => $value) {
     $settings->set($key, $value);
 }
+installExtensions($app->make(Catalog::class), $app->make(PluginInstaller::class), $app->make(PluginManager::class));
 date_default_timezone_set('Europe/Paris');
 config(['app.timezone' => 'Europe/Paris']);
 
@@ -113,3 +118,25 @@ Sanction::create(['user_id' => $students[5]->id, 'admin_id' => $admin->id, 'type
     'reason' => 'Réservation non honorée sans prévenir.']);
 
 echo 'Demo : ' . User::count() . ' comptes, ' . count($slots) . ' creneaux, ' . Reservation::count() . " reservations.\n";
+
+/**
+ * Installe et active chaque extension du catalogue. Une extension qui echoue (par exemple, elle demande une version du
+ * site pas encore publiee) est signalee et laissee de cote : la demo part sans elle.
+ */
+function installExtensions(Catalog $catalog, PluginInstaller $installer, PluginManager $plugins): void
+{
+    $index = $catalog->get(true);
+    if ($index['error'] !== null) {
+        fwrite(STDERR, "Catalogue des extensions illisible : {$index['error']}\n");
+        exit(1);
+    }
+    foreach ($index['plugins'] as $id => $entry) {
+        try {
+            $installer->install($entry);
+            $plugins->enable($id);
+            echo "Extension {$id} {$entry['version']} installee.\n";
+        } catch (Throwable $e) {
+            fwrite(STDERR, "Extension {$id} laissee de cote : {$e->getMessage()}\n");
+        }
+    }
+}
