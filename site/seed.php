@@ -23,6 +23,7 @@ use App\Services\SettingService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
 
 const DEMO_PASSWORD = 'demo1234';
 const PAST_DAYS = 21;   // historique visible dans le planning et les statistiques
@@ -54,10 +55,15 @@ $account = fn (string $name, string $email, Role $role, ?string $classe = null) 
     'is_active' => true, 'is_admin' => $role->is_admin, 'role_id' => $role->id, 'email_verified_at' => now(),
 ]);
 
-$staff = Role::create([
-    'name' => 'personnel', 'label' => 'Personnel', 'color' => 'info', 'is_admin' => false,
-    'description' => 'Gère les réservations et les pages, sans les réglages du site.',
+// Memes regles que le formulaire des roles : une valeur refusee par le site (couleur hors #rrggbb) arrete la construction
+$staffRole = [
+    'label' => 'Personnel', 'color' => '#0dcaf0',
     'permissions' => ['reservations.manage', 'users.manage', 'sanctions.manage', 'pages.manage'],
+];
+Validator::make($staffRole, Role::rules())->validate();
+$staff = Role::create($staffRole + [
+    'name' => 'personnel', 'is_admin' => false,
+    'description' => 'Gère les réservations et les pages, sans les réglages du site.',
 ]);
 $admin = $account('Camille Bernard', 'admin@exemple.fr', Role::where('name', 'admin')->firstOrFail());
 $account('Thomas Petit', 'personnel@exemple.fr', $staff);
