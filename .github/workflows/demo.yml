@@ -1,0 +1,71 @@
+# Construit et publie la demo : a chaque envoi sur main, et chaque nuit pour prendre la derniere version du site.
+name: Demo
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: demo
+  cancel-in-progress: false
+
+env:
+  SITE_REPO: YoannFm/NovaCreneaux
+  DEMO_BASE: /${{ github.event.repository.name }}/
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@15c43e89cdef867065b0213be354c2841860869e
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, zip, mbstring
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Archive du site (derniere version publiee)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(gh release view --repo "$SITE_REPO" --json tagName --jq .tagName)"
+          gh release download "$tag" --repo "$SITE_REPO" --pattern "novacreneaux-${tag#v}.zip" --dir "$RUNNER_TEMP"
+          site/build.sh "$RUNNER_TEMP/novacreneaux-${tag#v}.zip" public/app.zip
+          echo "Demo de la version ${tag#v}" >> "$GITHUB_STEP_SUMMARY"
+
+      - run: npm run build
+
+      - name: Essai dans le navigateur
+        run: |
+          npx playwright install --with-deps chromium
+          npm test
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

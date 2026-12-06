@@ -1,0 +1,18 @@
+{
+  "name": "novacreneaux-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "site": "site/build.sh",
+    "build": "vite build",
+    "test": "php tests/boot.test.php && node tests/demo.test.js"
+  },
+  "dependencies": {
+    "@php-wasm/universal": "3.1.67",
+    "@php-wasm/web": "3.1.67"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0",
+    "vite": "6.4.6"
+  }
+}

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Démo de NovaCreneaux</title>
+  <meta name="description" content="Essayez NovaCreneaux, la réservation de créneaux pour un CDI, une médiathèque ou un service, directement dans votre navigateur.">
+  <link rel="stylesheet" href="/src/demo.css">
+</head>
+<body>
+  <header class="bar">
+    <strong>Démo de NovaCreneaux</strong>
+    <span class="hint">Tout se passe dans votre navigateur : rien n'est envoyé, et recharger la page remet la démo à zéro.</span>
+    <nav aria-label="Se connecter en tant que">
+      <span>Entrer en</span>
+      <button type="button" data-email="admin@exemple.fr" data-home="/admin">administrateur</button>
+      <button type="button" data-email="personnel@exemple.fr" data-home="/admin">personnel</button>
+      <button type="button" data-email="eleve@exemple.fr">élève</button>
+    </nav>
+  </header>
+  <main>
+    <div id="status" role="status">Chargement de la démo...</div>
+    <iframe id="site" title="Démo de NovaCreneaux" hidden></iframe>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
